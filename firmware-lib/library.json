@@ -1,0 +1,26 @@
+{
+  "name": "SecureIoT",
+  "version": "1.0.0",
+  "description": "Cryptographically signed IoT telemetry publisher with HMAC-SHA256, replay protection, and MQTT for ESP32 and Arduino.",
+  "keywords": "blockchain, iot, security, esp32, mqtt, hmac, dht22, telemetry",
+  "authors": [
+    {
+      "name": "IoT Blockchain Project Team",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "dependencies": {
+    "knolleary/PubSubClient": "^2.8"
+  },
+  "export": {
+    "include": [
+      "src/*",
+      "examples/*",
+      "library.json",
+      "README.md"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iotchain"
+version = "1.0.0"
+description = "A lightweight, modular, and framework-free blockchain core for secure IoT telemetry"
+readme = "README.md"
+authors = [
+    { name = "IoT & Blockchain Team", email = "iotchain@example.edu" }
+]
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["iotchain*"]

@@ -1,0 +1,63 @@
+# Central Configuration for IoT Blockchain Project
+# Used by backend, fake_device simulator, tests, and referenced by firmware
+
+blockchain:
+  difficulty: 3 # Number of leading zeros required (default: 3 -> '000...')
+  storage_type: "sqlite" # "sqlite", "json", or "memory"
+  storage_path: "chain.sqlite3" # or "chain.json"
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins: ["*"]
+
+mqtt:
+  broker: "broker.hivemq.com"
+  port: 1883
+  topic: "iotchain-proj2026/readings"
+  client_id: "iotchain-backend-subscriber"
+  keepalive: 60
+
+verification:
+  max_future_skew_seconds: 300
+  max_past_skew_seconds: 31536000 # 1 year
+
+alerts:
+  rules:
+    - name: "LivingRoom_High_Temp"
+      type: "threshold"
+      metric: "temperature"
+      max_value: 30.0
+      device_id: "TEMP-LIVINGROOM"
+      severity: "warning"
+
+    - name: "Fridge_Temp_Too_High"
+      type: "threshold"
+      metric: "temperature"
+      max_value: 6.0
+      device_id: "TEMP-FRIDGE"
+      severity: "critical"
+
+    - name: "Fridge_Temp_Freezing"
+      type: "threshold"
+      metric: "temperature"
+      min_value: 0.5
+      device_id: "TEMP-FRIDGE"
+      severity: "warning"
+
+    - name: "Kitchen_Sudden_Jump"
+      type: "sudden_jump"
+      metric: "temperature"
+      max_delta: 5.0
+      device_id: "TEMP-KITCHEN"
+      severity: "critical"
+
+    - name: "Global_Sudden_Jump"
+      type: "sudden_jump"
+      metric: "temperature"
+      max_delta: 7.0
+      device_id: null # Applies to all devices
+      severity: "warning"
+
+devices:
+  registry_file: "devices.json"

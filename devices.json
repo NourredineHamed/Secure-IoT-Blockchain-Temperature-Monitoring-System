@@ -1,0 +1,46 @@
+{
+  "TEMP-LIVINGROOM": {
+    "device_id": "TEMP-LIVINGROOM",
+    "secret_key": "secret-livingroom-key-99",
+    "metadata": {
+      "location": "Living Room Sensor",
+      "model": "ESP32+DHT22",
+      "firmware_version": "1.0.0"
+    }
+  },
+  "TEMP-KITCHEN": {
+    "device_id": "TEMP-KITCHEN",
+    "secret_key": "secret-kitchen-key-88",
+    "metadata": {
+      "location": "Kitchen Sensor",
+      "model": "ESP32+DHT22",
+      "firmware_version": "1.0.0"
+    }
+  },
+  "TEMP-FRIDGE": {
+    "device_id": "TEMP-FRIDGE",
+    "secret_key": "secret-fridge-key-77",
+    "metadata": {
+      "location": "Refrigerator Internal",
+      "model": "ESP32+DHT22",
+      "firmware_version": "1.0.0"
+    }
+  },
+  "SIMULATOR-01": {
+    "device_id": "SIMULATOR-01",
+    "secret_key": "secret-sim-key-12345",
+    "metadata": {
+      "location": "Built-in Browser Simulator",
+      "model": "WebVirtualSensor",
+      "firmware_version": "1.0.0"
+    }
+  },
+  "TEST-NEW-SENSOR": {
+    "device_id": "TEST-NEW-SENSOR",
+    "secret_key": "secret-key-123",
+    "metadata": {
+      "location": "Lab bench 4",
+      "model": "ESP32-S3"
+    }
+  }
+}

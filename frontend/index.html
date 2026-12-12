@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Blockchain Monitor - University Project</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="logo-group">
+      <div class="logo-badge">⛓ IoT-CHAIN</div>
+      <div>
+        <h1 style="font-size: 1.25rem; font-weight: 700;">Secure IoT Telemetry Blockchain</h1>
+        <p style="font-size: 0.8rem; color: var(--text-muted);">ESP32 Wokwi + Proof-of-Work + HMAC Integrity</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- WS Live Status Indicator -->
+      <span id="ws-indicator" class="badge badge-warning">Connecting WS...</span>
+
+      <!-- Built-in Virtual Sensor Toggle -->
+      <button id="btn-toggle-sim" class="btn btn-primary" onclick="toggleVirtualSensor()">
+        ▶ Start Built-in Sensor
+      </button>
+
+      <!-- Validate Chain Manual Button -->
+      <button class="btn btn-outline" onclick="auditChain()">
+        🔍 Validate Chain
+      </button>
+
+      <!-- Export JSON Button -->
+      <button class="btn btn-outline" onclick="exportChainJson()">
+        📥 Export JSON
+      </button>
+
+      <!-- Export CSV Button -->
+      <button class="btn btn-outline" onclick="exportChainCsv()" title="Download all sensor readings as CSV (validates chain first)">
+        📊 Export CSV
+      </button>
+
+      <!-- Theme Switcher -->
+      <button class="btn btn-outline" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+        🌓
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Integrity Banner -->
+  <div id="status-banner" class="banner-valid">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span id="banner-icon" style="font-size: 1.3rem;">✔</span>
+      <span id="banner-text">BLOCKCHAIN INTEGRITY VALID — All cryptographic links & Proof-of-Work intact</span>
+    </div>
+    <div id="banner-meta" style="font-size: 0.85rem; font-family: monospace;">Difficulty: 3 Leading Zeros</div>
+  </div>
+
+  <main class="container">
+
+    <!-- Top Key Metric Stat Cards -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-title">Total Blocks Mined</div>
+        <div class="stat-value" id="stat-blocks">0</div>
+        <div class="stat-subtext">Includes Genesis Block #0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Devices Online</div>
+        <div class="stat-value" id="stat-devices">0</div>
+        <div class="stat-subtext" id="stat-devices-sub">0 registered total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Active Telemetry Alerts</div>
+        <div class="stat-value" id="stat-alerts" style="color: var(--warning);">0</div>
+        <div class="stat-subtext">Threshold & Jump triggers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Rejected / Attacks Blocked</div>
+        <div class="stat-value" id="stat-rejected" style="color: var(--danger);">0</div>
+        <div class="stat-subtext">HMAC fail / Replay blocked</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">Temperature (Min / Max / Avg)</div>
+        <div class="stat-value" id="stat-temp" style="font-size: 1.4rem;">-- / -- / --</div>
+        <div class="stat-subtext">Across all active sensors</div>
+      </div>
+    </section>
+
+    <!-- Active Mining Indicator Bar -->
+    <div id="mining-indicator" class="mining-indicator">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span class="spinner"></span>
+        <span id="mining-text">Mining Block Proof-of-Work...</span>
+      </div>
+      <div id="mining-stats" style="font-family: monospace; font-size: 0.85rem;">Finding SHA-256 hash starting with '000'...</div>
+    </div>
+
+    <!-- Chart & CSV Import Row -->
+    <div class="layout-2col">
+      <!-- Live Telemetry Chart -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div class="card-title">📈 Live Multi-Sensor Telemetry Stream</div>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">Points flagged on tamper/alert</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="telemetryChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Mandatory CSV Import Panel -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div class="card-title">📁 Import Sensor CSV File</div>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+          Auto-detects temperature, timestamp, semicolons (<code>;</code>), and decimal commas (<code>23,5</code>).
+        </p>
+
+        <div id="csv-dropzone" class="dropzone" onclick="document.getElementById('csv-file-input').click()">
+          <div style="font-size: 2rem; margin-bottom: 6px;">📂</div>
+          <div style="font-weight: 600;">Drag & Drop Sensor CSV Here</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">or click to browse from disk</div>
+          <input type="file" id="csv-file-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <input type="text" id="csv-device-id" class="filter-input" placeholder="Device ID (default: CSV-IMPORT)" style="flex: 1;">
+          <button class="btn btn-primary" onclick="uploadCsvFile()">Upload & Mine</button>
+        </div>
+
+        <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="loadSampleCsvData()">
+          ⚡ Load Sample Sensor Data
+        </button>
+      </div>
+    </div>
+
+    <!-- Attack Simulation & Proof of Work Immutability Panel -->
+    <div class="card" style="margin-top: 24px;">
+      <div class="card-header">
+        <div class="card-title">🛡 Attack Simulation & Proof-of-Work Immutability Experiment</div>
+        <span class="badge badge-warning">Interactive Security Lab</span>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        Tamper with any mined block to break cryptographic hashes, then attempt to repair the chain by re-mining all subsequent blocks.
+        Adjust difficulty to observe the exponential rise in computation time required for history rewriting.
+      </p>
+
+      <div class="attack-box">
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 0.85rem; font-weight: 600;">Block # to Tamper:</label>
+            <input type="number" id="tamper-target-input" class="filter-input" style="width: 80px;" min="1" value="1">
+            <button class="btn btn-danger" onclick="tamperTargetBlock()">🚨 Tamper Selected Block</button>
+          </div>
+
+          <div style="flex: 1; min-width: 250px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+              <span>Re-mining Difficulty (Leading Zeros):</span>
+              <strong id="difficulty-val">3</strong>
+            </div>
+            <div class="slider-container">
+              <span>1</span>
+              <input type="range" id="difficulty-slider" min="1" max="5" value="3" oninput="updateDifficultyDisplay(this.value)">
+              <span>5</span>
+            </div>
+          </div>
+
+          <button class="btn btn-warning" onclick="repairBlockchain()">
+            ⚡ Try to Repair Blockchain (Re-Mine)
+          </button>
+        </div>
+
+        <div id="repair-stats-output" style="margin-top: 12px; font-size: 0.85rem; font-family: monospace; display: none; background: var(--bg-card); padding: 10px; border-radius: 6px;">
+        </div>
+      </div>
+    </div>
+
+    <!-- Multi-Node Consensus Simulation Panel (Stretch Goal) -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🌐 Multi-Node Distributed Consensus Simulation</div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-sm btn-outline" onclick="checkConsensus()">🔄 Check Consensus</button>
+          <button class="btn btn-sm btn-danger" onclick="tamperConsensusNode(2)">Tamper Node-2 (Gamma)</button>
+          <button class="btn btn-sm btn-primary" onclick="resolveConsensus()">Auto-Resolve Majority</button>
+        </div>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">
+        Three independent validator nodes monitor the ledger. If one node's ledger is maliciously modified, the Byzantine fault is detected and healed via majority vote.
+      </p>
+
+      <div class="consensus-grid" id="consensus-nodes-container">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+
+    <!-- Blockchain Blocks Ledger Table -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📦 Immutable Blockchain Ledger</div>
+        <span id="ledger-count-badge" class="badge badge-info">0 Blocks</span>
+      </div>
+
+      <!-- Search & Filters -->
+      <div class="filter-bar">
+        <input type="text" id="filter-hash" class="filter-input" placeholder="Search Hash / Prev Hash..." style="min-width: 200px;" oninput="applyFilters()">
+        
+        <select id="filter-device" class="filter-input" onchange="applyFilters()">
+          <option value="">All Devices</option>
+          <option value="TEMP-LIVINGROOM">TEMP-LIVINGROOM</option>
+          <option value="TEMP-KITCHEN">TEMP-KITCHEN</option>
+          <option value="TEMP-FRIDGE">TEMP-FRIDGE</option>
+          <option value="SIMULATOR-01">SIMULATOR-01</option>
+          <option value="CSV-IMPORT">CSV-IMPORT</option>
+        </select>
+
+        <select id="filter-status" class="filter-input" onchange="applyFilters()">
+          <option value="">All Statuses</option>
+          <option value="valid">Valid Blocks Only</option>
+          <option value="tampered">Tampered / Invalid</option>
+        </select>
+
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <input type="number" id="filter-min-temp" class="filter-input" placeholder="Min °C" style="width: 75px;" oninput="applyFilters()">
+          <span>-</span>
+          <input type="number" id="filter-max-temp" class="filter-input" placeholder="Max °C" style="width: 75px;" oninput="applyFilters()">
+        </div>
+
+        <button class="btn btn-sm btn-outline" onclick="resetFilters()">Reset Filters</button>
+      </div>
+
+      <!-- Blocks Table -->
+      <div class="table-wrapper">
+        <table id="blocks-table">
+          <thead>
+            <tr>
+              <th>Index</th>
+              <th>Device</th>
+              <th>Temperature</th>
+              <th>Humidity</th>
+              <th>Previous Hash</th>
+              <th>Block Hash</th>
+              <th>Nonce</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="blocks-tbody">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Alerts, Rejected Packets, and Registered Devices -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+      
+      <!-- Telemetry Alerts Panel -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🚨 Pluggable Alerts</div>
+          <span id="alerts-count-badge" class="badge badge-warning">0</span>
+        </div>
+        <div id="alerts-list" class="event-list">
+          <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 20px;">No alerts triggered yet.</div>
+        </div>
+      </div>
+
+      <!-- Rejected Messages Audit Panel -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🛑 Rejected Telemetry Audit</div>
+          <span id="rejected-count-badge" class="badge badge-danger">0</span>
+        </div>
+        <div id="rejected-list" class="event-list">
+          <div style="color: var(--text-muted); font-size: 0.85rem; text-align: center; padding: 20px;">No unauthorized or invalid messages detected.</div>
+        </div>
+      </div>
+
+      <!-- Registered Devices Panel -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📟 Registered IoT Nodes</div>
+          <button class="btn btn-sm btn-outline" onclick="loadDevices()">Refresh</button>
+        </div>
+        <div id="devices-list" class="event-list">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
